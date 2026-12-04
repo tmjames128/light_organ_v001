@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vintage Light Organ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Righteous&family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=swap">
+<style>
+/* VOICE: warm, playful, a little nocturnal — a basement party in 1974.
+   IDEA: the actual cabinet: banks of coloured bulbs behind a pebbled prismatic lens, driven by four filters.
+   PICTURE: the lens alone, laid on its side and filling the stage, its diamond lattice reacting to real audio.
+   COLOUR and TYPE: night only; gel red, amber, olive green, lavender blue; Righteous + DM Sans.
+   LAYOUT: stage on top, a console of controls beneath like the box's control unit. */
+:root{color-scheme:dark;--bg:#0b0708;--panel:#151012;--line:#2a2024;--ink:#f1e6da;--mute:#b7a79c;--amber:#ffab24}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{position:relative;height:clamp(230px,62vw,84vh);background:#070506}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage h1{position:absolute;left:max(4vw,16px);top:clamp(14px,3vw,28px);margin:0;font:400 clamp(26px,4vw,44px)/1.05 Righteous,system-ui,sans-serif;color:#fff3e6;text-shadow:0 1px 3px rgba(0,0,0,.7),0 0 22px rgba(0,0,0,.55)}
+.stage .st{position:absolute;left:max(4vw,16px);bottom:14px;margin:0;font-size:14px;color:#f1e6da;max-width:min(70ch,calc(100% - 32px));background:rgba(8,5,6,.62);padding:4px 10px;border-radius:8px}
+.fs{position:absolute;right:max(3vw,12px);top:clamp(12px,3vw,26px);min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:rgba(20,15,17,.7);cursor:pointer}
+</style>
+<section class="stage" id="stage">
+  <canvas id="scene" aria-label="A wide prismatic light panel glowing in red, amber, green and blue diamonds that react to music"></canvas>
+  <h1>Light Organ</h1>
+  <button class="fs" id="fs" type="button">Full screen</button>
+  <p class="st" id="status">Ambient glow. Play the groove, use your computer audio or load a song to drive the lamps.</p>
+</section>
+
+<style>
+.console{background:var(--panel);border-top:1px solid var(--line);padding:clamp(16px,2.5vw,28px) max(3vw,12px)}
+.grid{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:#1a1416;border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
+.hd h2{margin:0;font:600 15px/1.2 "DM Sans",sans-serif;color:var(--ink)}
+.hint{margin:0;font-size:13px;line-height:1.4;color:var(--mute)}
+.seg{display:grid;gap:4px;padding:4px;border-radius:11px;background:#0f0b0c;border:1px solid var(--line)}
+.seg.s4{grid-template-columns:repeat(4,minmax(0,1fr))}.seg.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.btn{min-height:44px;padding:6px 4px;border-radius:8px;border:0;background:transparent;color:var(--mute);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;line-height:1.15;text-align:center}
+.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.btn:hover{color:var(--ink);background:#211a1c}
+.btn.on{background:var(--amber);color:#1b0f05;font-weight:600}
+.stopb{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#0f0b0c;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.stopb svg{width:12px;height:12px}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+details.tip{font-size:13px;color:var(--mute)}details.tip summary{cursor:pointer;color:var(--ink);min-height:24px}details.tip p{margin:6px 0 0;line-height:1.45}
+label.sl{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;font-size:14px}
+label.sl output{color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px}
+input[type=range]{grid-column:1/-1;width:100%;height:36px;accent-color:var(--amber);margin:0}
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pad{--lv:0;--c:255,80,20;min-height:64px;border-radius:10px;border:1px solid var(--line);cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:6px 4px;font-size:12px;line-height:1.2;text-align:center;color:var(--mute);touch-action:none;user-select:none;
+  background:radial-gradient(circle at 50% 38%,rgba(var(--c),calc(.18 + var(--lv)*.82)) 0,rgba(var(--c),calc(var(--lv)*.3)) 40%,#0f0b0c 72%)}
+.pad b{font-weight:600;font-size:13px;color:var(--ink)}
+.note{max-width:1240px;margin:14px auto 0;color:var(--mute);font-size:13px;text-align:center}
+.note kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
+#file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+</style>
+<section class="console" aria-label="Controls">
+  <div class="grid">
+    <div class="card">
+      <div class="hd"><h2>Sound source</h2><button class="stopb" id="stop" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor"/></svg>Stop</button></div>
+      <div class="seg s4" role="group" aria-label="Sound source">
+        <button class="btn" id="demo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>Groove</button>
+        <button class="btn" id="load" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l11-2V16" /><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Song file</button>
+        <button class="btn" id="sys" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="1.5"/><path d="M8.5 20h7M12 16.5V20"/></svg>Computer</button>
+        <button class="btn" id="mic" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Mic</button>
+      </div>
+      <input type="file" id="file" accept="audio/*">
+      <details class="tip"><summary>Sharing computer audio</summary><p>Pick your screen and turn on <b>Share system audio</b> (Windows, ChromeOS), or pick the browser tab playing music and turn on <b>Share tab audio</b> (Mac). Works in Chrome or Edge with the downloaded file. You can also drop a song file anywhere on the page.</p></details>
+    </div>
+    <div class="card">
+      <div class="hd"><h2>Mode</h2></div>
+      <div class="seg s3" role="group" aria-label="Lighting mode">
+        <button class="btn on" data-m="organ" type="button">Organ</button>
+        <button class="btn" data-m="chase" type="button">Chaser</button>
+        <button class="btn" data-m="ambient" type="button">Ambient</button>
+      </div>
+      <p class="hint" id="modeHint">Each colour follows its own part of the sound.</p>
+    </div>
+    <div class="card">
+      <div class="hd"><h2>Controls</h2></div>
+      <label class="sl">Sensitivity <output id="sensO">100%</output><input type="range" id="sens" min="40" max="220" value="100"></label>
+      <label class="sl">Bulb fade <output id="lagO">180 ms</output><input type="range" id="lag" min="40" max="700" value="180"></label>
+    </div>
+    <div class="card">
+      <div class="hd"><h2>Channels</h2><span class="hint">Hold to flash</span></div>
+      <div class="pads">
+        <button class="pad" data-ch="0" style="--c:255,40,80" type="button"><b>Red</b>Bass</button>
+        <button class="pad" data-ch="1" style="--c:255,140,20" type="button"><b>Amber</b>Low mid</button>
+        <button class="pad" data-ch="2" style="--c:96,224,40" type="button"><b>Green</b>High mid</button>
+        <button class="pad" data-ch="3" style="--c:120,140,255" type="button"><b>Blue</b>Treble</button>
+      </div>
+    </div>
+  </div>
+  <p class="note">Keys <kbd>1</kbd>–<kbd>4</kbd> flash channels · <kbd>Space</kbd> starts or stops the groove</p>
+</section>
+
+<script>
+{
+const cv=document.getElementById('scene'),ctx=cv.getContext('2d'),stage=document.getElementById('stage');
+const hasFilter='filter' in ctx;
+const COL={r:[255,34,60],p:[255,40,110],y:[255,138,18],g:[96,224,40],b:[120,140,255]};
+// lamps, laid out landscape: x and y as fractions of the panel, radius in panel heights
+const LAMPS=[
+ [.5,.5,.34,'p',0],[.07,.3,.34,'r',0],[.07,.7,.34,'r',0],[.93,.3,.34,'r',0],[.93,.7,.34,'r',0],
+ [.28,.12,.32,'y',1],[.28,.88,.32,'y',1],[.72,.12,.32,'y',1],[.72,.88,.32,'y',1],
+ [.39,.33,.24,'g',2],[.39,.67,.24,'g',2],[.61,.33,.24,'g',2],[.61,.67,.24,'g',2],
+ [.25,.5,.3,'b',3],[.75,.5,.3,'b',3],[.5,.04,.3,'b',3],[.5,.96,.3,'b',3]
+].map(([x,y,r,c,ch])=>({x,y,r,c,ch}));
+const GH=48;let GW=74,AS=GW/GH;
+const low=document.createElement('canvas'),lx=low.getContext('2d');let img,acc;
+function grid(w){GW=w;AS=GW/GH;low.width=GW;low.height=GH;img=lx.createImageData(GW,GH);acc=new Float32Array(GW*GH*3)}
+grid(74);
+
+const lamp=[0,0,0,0],force=[0,0,0,0];
+let mode='organ',sens=1,lag=.18,step=0,lastBeat=0,bassAvg=-60;
+const pk=[-40,-40,-40,-40];
+const rgb=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+const warm=(c,v)=>[c[0],c[1]*(.5+.5*v),c[2]*(.35+.65*v)];
+
+// light field behind the lens, computed per cell: diamond-shaped glows that add like real light
+function field(){
+  acc.fill(.035);
+  for(const L of LAMPS){
+    const v=lamp[L.ch];if(v<.01)continue;
+    const w=warm(COL[L.c],v),cr=w[0]/255*v,cg=w[1]/255*v,cb=w[2]/255*v,X=L.x*AS,Y=L.y;
+    const x0=Math.max(0,((X-L.r)*GH)|0),x1=Math.min(GW-1,Math.ceil((X+L.r)*GH)),y0=Math.max(0,((Y-L.r)*GH)|0),y1=Math.min(GH-1,Math.ceil((Y+L.r)*GH));
+    for(let j=y0;j<=y1;j++){const dy=(j+.5)/GH-Y;
+      for(let i=x0;i<=x1;i++){const dx=(i+.5)/GH-X,d=(.62*(Math.abs(dx)+Math.abs(dy))+.38*Math.hypot(dx,dy))/L.r;
+        if(d>=1)continue;const f=(1-d)*(1-d)*(1+d),core=f*f*f*v*.3,o=(j*GW+i)*3;
+        acc[o]+=cr*f+core;acc[o+1]+=cg*f+core;acc[o+2]+=cb*f+core}}
+  }
+  const p=img.data;
+  for(let k=0,o=0;k<GW*GH;k++,o+=3){const q=k*4;
+    p[q]=255*(1-Math.exp(-1.7*acc[o]));p[q+1]=255*(1-Math.exp(-1.7*acc[o+1]));p[q+2]=255*(1-Math.exp(-1.7*acc[o+2]));p[q+3]=255}
+  lx.putImageData(img,0,0);
+}
+
+let tile=null,tileSize=0;
+function makeTile(c){
+  const t=document.createElement('canvas');t.width=t.height=c;const x=t.getContext('2d'),h=c/2;
+  const tri=(pts,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(pts[0],pts[1]);x.lineTo(pts[2],pts[3]);x.lineTo(h,h);x.closePath();x.fill()};
+  tri([0,0,c,0],'#ffffff');tri([0,0,0,c],'#dcdcdc');tri([c,0,c,c],'#b0b0b0');tri([0,c,c,c],'#8c8c8c');
+  x.fillStyle='rgba(255,255,255,.9)';x.fillRect(h-c*.12,h-c*.12,c*.24,c*.24);
+  return ctx.createPattern(t,'repeat');
+}
+
+function sizeCanvas(){const d=Math.min(devicePixelRatio||1,1.75);cv.width=Math.round(stage.clientWidth*d);cv.height=Math.round(stage.clientHeight*d);
+  const w=Math.max(GH,Math.min(160,Math.round(GH*cv.width/Math.max(1,cv.height))));if(w!==GW)grid(w)}
+const ro=new ResizeObserver(sizeCanvas);ro.observe(stage);
+
+// no cabinet: the lit lens fills the whole stage, edge to edge
+function drawScene(){
+  const W=cv.width,H=cv.height;
+  ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.filter='none';
+  field();
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(low,0,0,W,H);
+  const c=Math.max(4,Math.round(H/58));
+  if(c!==tileSize){tile=makeTile(c);tileSize=c}
+  ctx.globalCompositeOperation='multiply';ctx.fillStyle=tile;ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.45;ctx.drawImage(low,0,0,W,H);
+  if(hasFilter){ctx.globalAlpha=.4;ctx.filter=`blur(${Math.max(6,H*.03)}px)`;ctx.drawImage(low,0,0,W,H);ctx.filter='none'}
+  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+}
+
+// ---------- audio ----------
+let AC=null,an=null,fbuf=null,demo=null,media=null,mediaNode=null,cap=null;
+const status=document.getElementById('status');
+function ensure(){
+  if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();an=AC.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.45;const z=AC.createGain();z.gain.value=0;an.connect(z);z.connect(AC.destination);fbuf=new Float32Array(an.frequencyBinCount)}
+  if(AC.state==='suspended')AC.resume();
+}
+const BANDS=[[30,160],[160,620],[620,2600],[2600,10000]];
+function bands(){
+  an.getFloatFrequencyData(fbuf);const hz=AC.sampleRate/an.fftSize;
+  return BANDS.map(([a,b])=>{let s=0,n=0;for(let i=Math.max(1,Math.floor(a/hz));i<=Math.min(fbuf.length-1,Math.ceil(b/hz));i++){const v=fbuf[i];if(isFinite(v)){s+=Math.pow(10,v/10);n++}}return n?10*Math.log10(s/n+1e-12):-120});
+}
+function stopAll(){
+  if(demo){clearInterval(demo.id);const o=demo.out;try{o.gain.setTargetAtTime(0,AC.currentTime,.05)}catch(e){}setTimeout(()=>o.disconnect(),400);demo=null}
+  if(media){media.pause()}
+  if(cap){cap.src.disconnect();cap.stream.getTracks().forEach(t=>t.stop());cap=null}
+  setOn();
+}
+function startDemo(){
+  ensure();stopAll();
+  const out=AC.createGain();out.gain.value=.55;out.connect(an);out.connect(AC.destination);
+  const sr=AC.sampleRate,nb=AC.createBuffer(1,sr,sr),nd=nb.getChannelData(0);for(let i=0;i<sr;i++)nd[i]=Math.random()*2-1;
+  const env=(node,t,a,d)=>{const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+d);node.connect(g);g.connect(out);return g};
+  const noise=(t,type,f,a,d)=>{const s=AC.createBufferSource();s.buffer=nb;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;s.connect(fl);env(fl,t,a,d);s.start(t,Math.random()*.5);s.stop(t+d+.05)};
+  const tone=(t,type,f,a,d,lp)=>{const o=AC.createOscillator();o.type=type;o.frequency.value=f;let n=o;if(lp){const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(lp*2.5,t);fl.frequency.exponentialRampToValueAtTime(lp,t+d);fl.Q.value=6;o.connect(fl);n=fl}env(n,t,a,d);o.start(t);o.stop(t+d+.05);return o};
+  const kick=t=>{const o=tone(t,'sine',150,1,.38);o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.13)};
+  const prog=[[55,[220,261.6,329.6,392]],[55,[220,261.6,329.6,392]],[73.42,[293.7,370,440,523.3]],[61.74,[246.9,293.7,370,440]]];
+  const KICK=[0,3,8,10],SN=[4,12],BASS={0:1,3:1,6:2,8:1,10:1.5,13:2,14:1},STAB=[2,7,14];
+  const sp=60/112/4;let st=0,t=AC.currentTime+.08;
+  const sched=(i,t)=>{const s=i%16,[root,ch]=prog[Math.floor(i/16)%4];
+    if(KICK.includes(s))kick(t);
+    if(SN.includes(s)){noise(t,'bandpass',1900,.55,.2);tone(t,'triangle',190,.25,.09)}
+    if(s%2===0)noise(t,'highpass',7500,s===14?.16:.1,s===14?.28:.05);
+    else if(Math.random()<.35)noise(t,'highpass',9000,.05,.03);
+    if(BASS[s])tone(t,'sawtooth',root*BASS[s],.32,sp*1.7,380);
+    if(STAB.includes(s))for(const f of ch)tone(t,'square',f,.035,.22,2400);
+    if(s===0&&Math.floor(i/16)%2===1)for(const f of ch)tone(t,'triangle',f*2,.03,1.2,6000);
+  };
+  const tick=()=>{while(t<AC.currentTime+.15){sched(st,t);t+=sp;st++}};
+  demo={id:setInterval(tick,25),out};tick();
+  if(mode==='ambient')setMode('organ');
+  status.textContent='Playing the built-in funk groove.';setOn();
+}
+function playFile(f){
+  if(!f||!/^audio\//.test(f.type)&&!/\.(mp3|wav|ogg|m4a|aac|flac|webm)$/i.test(f.name)){status.textContent='That file is not audio. Try an MP3, WAV or OGG.';return}
+  ensure();stopAll();
+  if(!media){media=new Audio();mediaNode=AC.createMediaElementSource(media);mediaNode.connect(an);mediaNode.connect(AC.destination);media.addEventListener('ended',()=>{status.textContent='Song finished.';setOn()})}
+  if(media.src)URL.revokeObjectURL(media.src);
+  media.src=URL.createObjectURL(f);
+  media.play().then(()=>{status.textContent='Playing: '+f.name;if(mode==='ambient')setMode('organ');setOn()}).catch(()=>{status.textContent='Could not play that file in this browser.'});
+}
+
+const framed=(()=>{try{return window.top!==window}catch(e){return true}})();
+function useStream(stream,kind,label){
+  const at=stream.getAudioTracks();
+  if(!at.length){stream.getTracks().forEach(t=>t.stop());status.textContent='No sound was shared. Try again and switch on "Share system audio" or "Share tab audio" in the share window.';return}
+  stream.getVideoTracks().forEach(t=>t.stop());
+  const src=AC.createMediaStreamSource(new MediaStream(at));src.connect(an);
+  cap={stream,src,kind};
+  at[0].addEventListener('ended',()=>{if(cap&&cap.stream===stream){cap=null;status.textContent='Audio sharing ended.';setOn()}});
+  if(mode==='ambient')setMode('organ');
+  status.textContent=label;setOn();
+}
+function capFail(e,what){
+  const blocked=e&&(e.name==='NotAllowedError'||e.name==='SecurityError'||e.name==='TypeError');
+  status.textContent=blocked&&framed
+    ?`This viewer blocks ${what}. Open the downloaded page file in Chrome or Edge to use it.`
+    :e&&e.name==='NotAllowedError'?`Sharing was cancelled or ${what} permission was denied.`:`${what[0].toUpperCase()+what.slice(1)} is not supported in this browser. Try Chrome or Edge.`;
+  setOn();
+}
+async function startSystem(){
+  ensure();stopAll();
+  const md=navigator.mediaDevices;
+  if(!md||!md.getDisplayMedia){capFail({name:framed?'SecurityError':'NotSupported'},'computer audio capture');return}
+  try{
+    const st=await md.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include',selfBrowserSurface:'exclude',surfaceSwitching:'include'});
+    useStream(st,'sys','Listening to your computer audio. Stop sharing from the browser bar or press Stop.');
+  }catch(e){capFail(e,'computer audio capture')}
+}
+async function startMic(){
+  ensure();stopAll();
+  const md=navigator.mediaDevices;
+  if(!md||!md.getUserMedia){capFail({name:framed?'SecurityError':'NotSupported'},'the microphone');return}
+  try{
+    const st=await md.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    useStream(st,'mic','Listening through your microphone. Play music out loud nearby.');
+  }catch(e){capFail(e,'the microphone')}
+}
+const $=id=>document.getElementById(id),fileIn=$('file');
+function setOn(){$('demo').classList.toggle('on',!!demo);$('sys').classList.toggle('on',!!(cap&&cap.kind==='sys'));$('mic').classList.toggle('on',!!(cap&&cap.kind==='mic'));$('load').classList.toggle('on',!!(media&&!media.paused))}
+$('demo').addEventListener('click',()=>demo?(stopAll(),status.textContent='Stopped.'):startDemo());
+$('load').addEventListener('click',()=>fileIn.click());
+$('sys').addEventListener('click',()=>cap&&cap.kind==='sys'?(stopAll(),status.textContent='Stopped.'):startSystem());
+$('mic').addEventListener('click',()=>cap&&cap.kind==='mic'?(stopAll(),status.textContent='Stopped.'):startMic());
+fileIn.addEventListener('change',()=>{playFile(fileIn.files[0]);fileIn.value=''});
+$('stop').addEventListener('click',()=>{stopAll();status.textContent='Stopped. The bulbs keep a soft idle glow.'});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)playFile(f)});
+const HINTS={organ:'Each colour follows its own part of the sound.',chase:'Colours take turns, stepping on each beat.',ambient:'A slow, steady glow that ignores the music.'};
+function setMode(m){mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('modeHint').textContent=HINTS[m]}
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+$('sens').addEventListener('input',e=>{sens=e.target.value/100;$('sensO').textContent=e.target.value+'%'});
+$('lag').addEventListener('input',e=>{lag=e.target.value/1000;$('lagO').textContent=e.target.value+' ms'});
+const pads=[...document.querySelectorAll('.pad')];
+pads.forEach(p=>{const ch=+p.dataset.ch;p.addEventListener('pointerdown',e=>{force[ch]=1;p.setPointerCapture(e.pointerId)});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])p.addEventListener(ev,()=>force[ch]=0);
+  p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();force[ch]=1}});p.addEventListener('keyup',()=>force[ch]=0)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.repeat)return;if('1234'.includes(e.key)&&e.key){force[+e.key-1]=1}
+  if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();demo?(stopAll(),status.textContent='Stopped.'):startDemo()}});
+addEventListener('keyup',e=>{if('1234'.includes(e.key)&&e.key)force[+e.key-1]=0});
+$('fs').addEventListener('click',()=>{try{const p=document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen();p&&p.catch&&p.catch(()=>{})}catch(e){}});
+
+// ---------- loop ----------
+let prev=performance.now(),lastStep=0;
+function frame(now){
+  const dt=Math.min(.1,(now-prev)/1000),t=now/1000;prev=now;
+  const live=!!(AC&&(demo||cap||(media&&!media.paused)));
+  const tgt=[0,0,0,0];
+  if(live&&mode!=='ambient'){
+    const db=bands(),v=db.map((d,i)=>{pk[i]=Math.max(pk[i]-4*dt,d,-75);if(d<-90)return 0;const R=24;return Math.pow(Math.min(1,Math.max(0,(d-pk[i]+R)/R)),2.2/sens)});
+    const beat=db[0]-bassAvg>3.5&&t-lastBeat>.2;bassAvg+=(db[0]-bassAvg)*Math.min(1,dt*4);
+    if(beat)lastBeat=t;
+    if(mode==='organ')v.forEach((x,i)=>tgt[i]=x);
+    else{if(beat||t-lastStep>.9){step++;lastStep=t}const loud=Math.max(.4,...v);for(let i=0;i<4;i++)tgt[i]=(i===step%4?1:.05)*loud}
+  }else{for(let i=0;i<4;i++)tgt[i]=.42+.36*Math.sin(t*(.45+i*.13)+i*1.7)}
+  for(let i=0;i<4;i++){const T=force[i]?1:tgt[i],k=T>lamp[i]?1-Math.exp(-dt/.03):1-Math.exp(-dt/lag);lamp[i]+=(T-lamp[i])*k;pads[i].style.setProperty('--lv',lamp[i].toFixed(3))}
+  drawScene();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
